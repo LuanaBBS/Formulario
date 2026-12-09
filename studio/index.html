@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estúdio de Afiliada</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="topo">
+      <h1>Estúdio de Afiliada</h1>
+      <nav class="abas" id="abas">
+        <button data-aba="minerar" class="ativa">⛏️ Minerar</button>
+        <button data-aba="produto">1. Produto</button>
+        <button data-aba="roteiro">2. Roteiro</button>
+        <button data-aba="flow">3. Prompts do Flow</button>
+        <button data-aba="montagem">4. Montar vídeo</button>
+        <button data-aba="postar">5. Postar</button>
+        <button data-aba="salvos">Meus produtos</button>
+        <button data-aba="config">Minhas contas e config.</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- MINERAR -->
+      <section class="aba ativa" id="aba-minerar">
+        <h2>Minerar produtos</h2>
+        <p class="dica">
+          Anote aqui os produtos que você encontrar no TikTok Shop. A ferramenta calcula quanto você ganha
+          por venda e dá uma nota de 0 a 100 para mostrar quais valem mais a pena.
+        </p>
+
+        <details class="cartao guia">
+          <summary>📖 Onde achar produtos campeões no TikTok Shop</summary>
+          <ol>
+            <li>No app do TikTok, abra a área de afiliados do TikTok Shop (pelo seu perfil, na parte de TikTok Shop / criadores) e entre no mercado de produtos. Os nomes dos menus podem mudar um pouco.</li>
+            <li>Ordene por <b>mais vendidos</b> e filtre por <b>comissão</b>. Anote os que vendem muito e pagam 10% ou mais.</li>
+            <li>Na busca do TikTok, procure termos como <i>"achadinhos tiktok shop"</i>, <i>"tiktok shop masculino"</i> ou <i>"tiktok shop feminino"</i> e veja vídeos recentes. Produto que aparece em vários vídeos com muitas curtidas está vendendo.</li>
+            <li>Na página do produto, veja quantos já foram <b>vendidos</b> e a <b>avaliação</b>. Prefira 4,5 estrelas ou mais.</li>
+            <li>Se o produto tiver <b>amostra grátis</b> para afiliados, peça: com ele em mãos, você grava cenas reais e mistura com as do Flow.</li>
+            <li>Bons sinais: preço entre R$ 30 e R$ 150 (compra por impulso), resolve um problema que dá para mostrar em poucos segundos, efeito "uau" na câmera.</li>
+          </ol>
+        </details>
+
+        <div class="cartao">
+          <h3 id="c-titulo-form">Adicionar produto encontrado</h3>
+          <div class="grade">
+            <label class="largo">Nome do produto
+              <input id="c-nome" placeholder="Ex.: Escova secadora 3 em 1" />
+            </label>
+            <label class="largo">Link (opcional)
+              <input id="c-link" placeholder="Link do produto ou de afiliado" />
+            </label>
+            <label>Preço (R$)
+              <input id="c-preco" type="number" step="0.01" min="0" />
+            </label>
+            <label>Comissão (%)
+              <input id="c-comissao" type="number" step="0.1" min="0" />
+            </label>
+            <label>Vendidos (número que aparece no produto)
+              <input id="c-vendidos" type="number" min="0" placeholder="Ex.: 12000" />
+            </label>
+            <label>Avaliação (estrelas)
+              <input id="c-avaliacao" type="number" step="0.1" min="0" max="5" placeholder="Ex.: 4.7" />
+            </label>
+            <label>Para qual conta
+              <select id="c-conta">
+                <option value="feminina">Feminina</option>
+                <option value="masculina">Masculina</option>
+                <option value="ambas">As duas</option>
+              </select>
+            </label>
+            <label>Categoria
+              <select id="c-categoria"></select>
+            </label>
+            <label class="check"><input type="checkbox" id="c-amostra" /> Tem amostra grátis</label>
+            <label class="largo">Observação
+              <input id="c-obs" placeholder="Ex.: vi em 5 vídeos com mais de 100 mil curtidas" />
+            </label>
+          </div>
+          <div class="acoes">
+            <button class="principal" id="c-adicionar">+ Adicionar à lista</button>
+            <button id="c-cancelar-edicao" hidden>Cancelar edição</button>
+          </div>
+        </div>
+
+        <div class="filtros">
+          <label>Mostrar
+            <select id="c-filtro">
+              <option value="todas">Todas as contas</option>
+              <option value="feminina">Conta feminina</option>
+              <option value="masculina">Conta masculina</option>
+            </select>
+          </label>
+          <label>Ordenar por
+            <select id="c-ordem">
+              <option value="nota">Nota</option>
+              <option value="ganho">Ganho por venda</option>
+              <option value="vendidos">Vendidos</option>
+              <option value="recentes">Mais recentes</option>
+            </select>
+          </label>
+        </div>
+        <div id="lista-candidatos"></div>
+        <p class="dica pequena">
+          Como a nota é calculada: ganho por venda (30%), quantidade vendida (30%), comissão (15%),
+          avaliação (15%) e preço na faixa de compra por impulso, R$ 30 a R$ 150 (10%).
+          🏆 70 ou mais = campeão · 👍 50 a 69 = bom · ⚠️ abaixo de 50 = fraco.
+          A nota é só um guia: confira sempre se o produto está vendendo agora.
+        </p>
+      </section>
+
+      <!-- 1. PRODUTO -->
+      <section class="aba" id="aba-produto">
+        <h2>Produto</h2>
+        <p class="dica">Escolha um produto no Minerador ou preencha as informações aqui.</p>
+        <div class="grade">
+          <label>Loja
+            <select id="p-loja">
+              <option value="tiktok">TikTok Shop</option>
+              <option value="shopee">Shopee</option>
+              <option value="mercadolivre">Mercado Livre</option>
+              <option value="amazon">Amazon</option>
+              <option value="outra">Outra</option>
+            </select>
+          </label>
+          <label>Conta onde vai postar
+            <select id="p-conta">
+              <option value="feminina">Conta feminina</option>
+              <option value="masculina">Conta masculina</option>
+            </select>
+          </label>
+          <label class="largo">Link de afiliada
+            <input id="p-link" placeholder="Link do produto (no TikTok Shop, você vincula o produto pelo carrinho ao postar)" />
+          </label>
+          <label class="largo">Nome do produto
+            <input id="p-nome" placeholder="Ex.: Mini processador elétrico de alimentos" />
+          </label>
+          <label>Preço (R$)
+            <input id="p-preco" type="number" step="0.01" min="0" placeholder="49,90" />
+          </label>
+          <label>Comissão (%)
+            <input id="p-comissao" type="number" step="0.1" min="0" placeholder="12" />
+          </label>
+          <div class="ganho" id="p-ganho">Você ganha por venda: —</div>
+          <label class="largo">Benefícios / pontos fortes (um por linha)
+            <textarea id="p-beneficios" rows="4" placeholder="Pica alho e cebola em segundos&#10;Recarrega no USB&#10;Fácil de lavar"></textarea>
+          </label>
+          <label>Para quem é (público)
+            <input id="p-publico" placeholder="Ex.: quem cozinha todo dia" />
+          </label>
+          <label>Categoria
+            <select id="p-categoria">
+              <option value="casa">Casa e cozinha</option>
+              <option value="beleza">Beleza e cuidados</option>
+              <option value="moda">Moda e acessórios</option>
+              <option value="eletronicos">Eletrônicos</option>
+              <option value="infantil">Infantil</option>
+              <option value="pet">Pet</option>
+              <option value="fitness">Saúde e fitness</option>
+              <option value="outros">Outros</option>
+            </select>
+          </label>
+        </div>
+
+        <h3>Estilo do vídeo</h3>
+        <div class="grade">
+          <label>Formato
+            <select id="v-formato">
+              <option value="achadinho">Achadinho da Shopee</option>
+              <option value="problema">Problema → solução</option>
+              <option value="review">Review sincero</option>
+              <option value="preco">Foco no preço</option>
+            </select>
+          </label>
+          <label>Número de cenas (cada cena ≈ 8 s no Flow)
+            <select id="v-cenas">
+              <option>2</option>
+              <option selected>3</option>
+              <option>4</option>
+              <option>5</option>
+            </select>
+          </label>
+          <label class="largo">Persona (quem aparece no vídeo — vem da conta escolhida; deixe vazio para mostrar só o produto)
+            <input id="v-persona" placeholder="Ex.: mulher brasileira de uns 30 anos, cabelo cacheado preso, camiseta branca" />
+          </label>
+          <label class="largo">Cenário
+            <input id="v-cenario" placeholder="Ex.: cozinha clara e organizada, luz natural da janela" />
+          </label>
+        </div>
+        <div class="acoes">
+          <button class="principal" data-ir="roteiro">Próximo: criar roteiro →</button>
+        </div>
+      </section>
+
+      <!-- 2. ROTEIRO -->
+      <section class="aba" id="aba-roteiro">
+        <h2>Roteiro</h2>
+        <p class="dica">Escolha uma das três formas. Todas são gratuitas.</p>
+        <div class="cartoes">
+          <div class="cartao">
+            <h3>A) Modelo pronto</h3>
+            <p>Gera na hora, sem internet e sem conta. Bom para começar.</p>
+            <button class="principal" id="btn-modelo">Gerar com modelo</button>
+          </div>
+          <div class="cartao">
+            <h3>B) IA gratuita no chat</h3>
+            <p>Copie o pedido, cole no Gemini, ChatGPT ou Claude.ai (grátis) e cole a resposta abaixo.</p>
+            <button id="btn-copiar-pedido">Copiar pedido para a IA</button>
+            <textarea id="resposta-ia" rows="4" placeholder="Cole aqui a resposta da IA..."></textarea>
+            <button id="btn-usar-resposta">Usar esta resposta</button>
+          </div>
+          <div class="cartao">
+            <h3>C) Gemini automático</h3>
+            <p>Precisa de uma chave gratuita do Google AI Studio (veja em Configurações).</p>
+            <button id="btn-gemini">Gerar com Gemini</button>
+          </div>
+        </div>
+        <div id="status-roteiro" class="status"></div>
+
+        <div id="editor-roteiro"></div>
+        <div class="acoes">
+          <button class="principal" data-ir="flow">Próximo: prompts do Flow →</button>
+        </div>
+      </section>
+
+      <!-- 3. FLOW -->
+      <section class="aba" id="aba-flow">
+        <h2>Prompts para o Google Flow</h2>
+        <p class="dica">
+          No Flow, escolha o formato <b>vertical (9:16)</b>. Gere uma cena de cada vez, colando o prompt.
+          Baixe os clipes de que gostar e envie na próxima etapa, na mesma ordem.
+          Usar sempre a mesma descrição de persona ajuda a pessoa a parecer a mesma em todas as cenas.
+        </p>
+        <div id="lista-flow"></div>
+        <div class="cartao">
+          <h3>Imagem de capa (opcional)</h3>
+          <p>Prompt para gerar uma imagem no Flow e usar como capa ou primeira cena.</p>
+          <pre id="prompt-capa"></pre>
+          <button data-copiar="prompt-capa">Copiar</button>
+        </div>
+        <div class="acoes">
+          <button class="principal" data-ir="montagem">Próximo: montar vídeo →</button>
+        </div>
+      </section>
+
+      <!-- 4. MONTAGEM -->
+      <section class="aba" id="aba-montagem">
+        <h2>Montar vídeo</h2>
+        <p class="dica">
+          Envie os clipes (e imagens, se quiser) baixados do Flow. O vídeo final sai em 1080×1920.
+          A gravação acontece em tempo real: <b>deixe esta aba aberta e visível</b> até terminar.
+          Use Chrome ou Edge atualizados.
+        </p>
+        <div class="montagem">
+          <div class="montagem-esq">
+            <label class="botao-arquivo">+ Adicionar clipes e imagens
+              <input type="file" id="m-arquivos" accept="video/*,image/*" multiple hidden />
+            </label>
+            <div id="m-lista"></div>
+
+            <h3>Opções</h3>
+            <div class="grade">
+              <label>Posição do texto
+                <select id="m-posicao">
+                  <option value="topo">Em cima</option>
+                  <option value="meio">No meio</option>
+                  <option value="baixo" selected>Embaixo</option>
+                </select>
+              </label>
+              <label>Tamanho do texto
+                <input id="m-tamanho" type="range" min="50" max="120" value="78" />
+              </label>
+              <label class="largo">Texto fixo (aparece o vídeo todo)
+                <input id="m-fixo" placeholder="Ex.: 🔗 Link no carrinho" />
+              </label>
+              <label class="check largo"><input type="checkbox" id="m-audio-clipe" checked /> Usar o áudio/fala dos clipes</label>
+              <label>Música de fundo (opcional)
+                <input type="file" id="m-musica" accept="audio/*" />
+              </label>
+              <label>Volume da música
+                <input id="m-volume" type="range" min="0" max="100" value="20" />
+              </label>
+            </div>
+            <div class="acoes">
+              <button class="principal" id="m-gerar">🎬 Gerar vídeo</button>
+              <button id="m-cancelar" hidden>Cancelar</button>
+            </div>
+            <div id="m-status" class="status"></div>
+          </div>
+          <div class="montagem-dir">
+            <canvas id="m-canvas" width="1080" height="1920"></canvas>
+            <div id="m-resultado"></div>
+          </div>
+        </div>
+        <div class="acoes">
+          <button class="principal" data-ir="postar">Próximo: postar →</button>
+        </div>
+      </section>
+
+      <!-- 5. POSTAR -->
+      <section class="aba" id="aba-postar">
+        <h2>Postar</h2>
+        <div class="grade">
+          <label class="largo">Legenda
+            <textarea id="post-legenda" rows="8"></textarea>
+          </label>
+          <label class="largo">Hashtags
+            <textarea id="post-hashtags" rows="2"></textarea>
+          </label>
+        </div>
+        <div class="acoes">
+          <button class="principal" id="btn-copiar-post">Copiar legenda + hashtags</button>
+          <button id="btn-copiar-link">Copiar link de afiliada</button>
+          <button id="btn-salvar">Salvar em "Meus produtos"</button>
+          <button id="btn-outra-conta">Criar versão para a outra conta</button>
+        </div>
+        <p class="dica">
+          Dica: não poste o mesmo vídeo nas duas contas. Use "Criar versão para a outra conta": muda a persona,
+          o cenário e as hashtags, e você gera clipes novos no Flow.
+        </p>
+        <div class="cartao">
+          <h3>Checklist antes de postar</h3>
+          <ul class="checklist">
+            <li><label><input type="checkbox" /> Assisti o vídeo inteiro e a fala combina com o produto real</label></li>
+            <li><label><input type="checkbox" /> Os benefícios citados estão na página do produto (nada inventado)</label></li>
+            <li><label><input type="checkbox" /> Vinculei o produto ao vídeo (no TikTok Shop: adicionar produto / carrinho laranja na hora de postar)</label></li>
+            <li><label><input type="checkbox" /> Ativei o aviso de "conteúdo gerado por IA" (o TikTok pede isso para vídeos realistas feitos por IA)</label></li>
+            <li><label><input type="checkbox" /> Postei também no Reels/Shorts para alcançar mais gente</label></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- SALVOS -->
+      <section class="aba" id="aba-salvos">
+        <h2>Meus produtos</h2>
+        <p class="dica">Fica salvo só neste navegador, neste computador.</p>
+        <div id="lista-salvos"></div>
+        <div class="acoes">
+          <button id="btn-novo">+ Começar produto novo</button>
+          <button id="btn-exportar">Exportar backup</button>
+          <label class="botao-arquivo secundario">Importar backup
+            <input type="file" id="btn-importar" accept="application/json" hidden />
+          </label>
+        </div>
+      </section>
+
+      <!-- CONFIG -->
+      <section class="aba" id="aba-config">
+        <h2>Minhas contas</h2>
+        <p class="dica">Cada conta tem sua própria persona, cenário, público e hashtags. Tudo é salvo automaticamente.</p>
+        <div class="cartoes duas" id="config-contas"></div>
+
+        <h2>Configurações</h2>
+        <div class="cartao">
+          <h3>Chave do Gemini (opcional, gratuita)</h3>
+          <ol>
+            <li>Entre em <b>aistudio.google.com</b> com sua conta Google.</li>
+            <li>Clique em <b>Get API key</b> → <b>Create API key</b>.</li>
+            <li>Cole a chave abaixo. Ela fica salva só neste navegador.</li>
+          </ol>
+          <p class="dica">Não compartilhe sua chave com ninguém. O plano gratuito tem limite de uso por dia.</p>
+          <div class="grade">
+            <label class="largo">Chave
+              <input id="c-chave" type="password" placeholder="AIza..." autocomplete="off" />
+            </label>
+            <label>Modelo
+              <input id="c-modelo" value="gemini-flash-latest" />
+            </label>
+          </div>
+          <div class="acoes">
+            <button class="principal" id="btn-salvar-config">Salvar</button>
+            <button id="btn-testar-config">Testar</button>
+          </div>
+          <div id="status-config" class="status"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="aviso" class="aviso" hidden></div>
+
+    <script src="./roteiro.js"></script>
+    <script src="./montagem.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
