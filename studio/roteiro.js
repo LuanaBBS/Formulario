@@ -3,11 +3,68 @@
 
 const Roteiro = (() => {
   const FORMATOS = {
-    achadinho: "Achadinho da Shopee: tom animado de quem encontrou algo útil e barato.",
+    achadinho: "Achadinho: tom animado de quem encontrou algo útil e barato.",
     problema: "Problema → solução: começa com uma dor do dia a dia e mostra o produto resolvendo.",
     review: "Review sincero: tom honesto, mostrando pontos fortes de forma objetiva.",
     preco: "Foco no preço: destaca que o produto é barato pelo que entrega.",
   };
+
+  const LOJAS = {
+    tiktok: {
+      nome: "TikTok Shop",
+      gancho: "Gente, olha esse achadinho que eu achei aqui no TikTok Shop!",
+      ganchoTela: "ACHADINHO DO TIKTOK SHOP 🔥",
+      ctaFala: "Gostou? Clica no carrinho laranja aqui embaixo!",
+      ctaPreco: (preco) => `Tá saindo por ${preco}. Clica no carrinho laranja!`,
+      ctaTela: "🛒 CARRINHO LARANJA 👇",
+      legendaLink: "🛒 Tá no carrinho laranja do vídeo",
+      hashtags: ["#tiktokshop", "#tiktokmademebuyit", "#achadinhos", "#achadinhostiktokshop"],
+    },
+    shopee: {
+      nome: "Shopee",
+      gancho: "Gente, olha esse achadinho que eu encontrei na Shopee!",
+      ganchoTela: "ACHADINHO DA SHOPEE 🔥",
+      ctaFala: "Gostou? O link tá aqui no vídeo, aproveita!",
+      ctaPreco: (preco) => `Tá saindo por ${preco}. O link tá aqui no vídeo!`,
+      ctaTela: "🔗 LINK AQUI 👇",
+      legendaLink: "🔗 O link tá no vídeo / na bio",
+      hashtags: ["#achadinhos", "#shopee", "#achadinhosdashopee", "#comprinhas"],
+    },
+    mercadolivre: {
+      nome: "Mercado Livre",
+      gancho: "Gente, olha esse achadinho que eu encontrei no Mercado Livre!",
+      ganchoTela: "ACHADINHO DO MERCADO LIVRE 🔥",
+      ctaFala: "Gostou? O link tá na bio!",
+      ctaPreco: (preco) => `Tá saindo por ${preco}. O link tá na bio!`,
+      ctaTela: "🔗 LINK NA BIO 👆",
+      legendaLink: "🔗 Link na bio",
+      hashtags: ["#mercadolivre", "#achadinhos", "#achadinhosmercadolivre"],
+    },
+    amazon: {
+      nome: "Amazon",
+      gancho: "Gente, olha esse achadinho que eu encontrei na Amazon!",
+      ganchoTela: "ACHADINHO DA AMAZON 🔥",
+      ctaFala: "Gostou? O link tá na bio!",
+      ctaPreco: (preco) => `Tá saindo por ${preco}. O link tá na bio!`,
+      ctaTela: "🔗 LINK NA BIO 👆",
+      legendaLink: "🔗 Link na bio",
+      hashtags: ["#amazon", "#achadinhosamazon", "#achadinhos"],
+    },
+    outra: {
+      nome: "",
+      gancho: "Gente, olha esse achadinho que eu encontrei!",
+      ganchoTela: "ACHADINHO 🔥",
+      ctaFala: "Gostou? O link tá na bio!",
+      ctaPreco: (preco) => `Tá saindo por ${preco}. O link tá na bio!`,
+      ctaTela: "🔗 LINK NA BIO 👆",
+      legendaLink: "🔗 Link na bio",
+      hashtags: ["#achadinhos", "#comprinhas"],
+    },
+  };
+
+  function loja(p) {
+    return LOJAS[p.loja] || LOJAS.tiktok;
+  }
 
   const HASHTAGS_CATEGORIA = {
     casa: ["#casa", "#cozinha", "#utilidadesdomesticas", "#casaorganizada"],
@@ -76,7 +133,17 @@ const Roteiro = (() => {
   }
 
   // ---------- roteiro por modelo (sem IA) ----------
-  function gerarModelo(p, estilo) {
+  function gerarModelo(p, estilo, conta) {
+    const masc = conta && conta.chave === "masculina";
+    const base = loja(p);
+    // A conta masculina fala de outro jeito, para os vídeos das duas contas não ficarem iguais.
+    const L = masc
+      ? {
+          ...base,
+          gancho: base.gancho.replace(/^Gente, olha esse achadinho que eu (achei|encontrei)/, "Cara, olha o que eu $1"),
+          ctaFala: base.ctaFala.replace(/^Gostou\?/, "Curtiu?"),
+        }
+      : base;
     const n = Math.max(2, Math.min(5, Number(estilo.numCenas) || 3));
     const temPersona = !!(estilo.persona || "").trim();
     const curto = nomeCurto(p.nome);
@@ -95,7 +162,7 @@ const Roteiro = (() => {
         break;
       case "review":
         gancho = {
-          fala: `Será que ${curto} da Shopee vale a pena? Olha só.`,
+          fala: `Será que ${curto} vale a pena? Olha só.`,
           textoTela: "VALE A PENA? 🤔",
         };
         break;
@@ -106,18 +173,17 @@ const Roteiro = (() => {
         };
         break;
       default:
-        gancho = {
-          fala: "Gente, olha esse achadinho que eu encontrei na Shopee!",
-          textoTela: "ACHADINHO DA SHOPEE 🔥",
-        };
+        gancho = { fala: L.gancho, textoTela: L.ganchoTela };
     }
 
     const cta =
       estilo.formato === "preco" && preco
-        ? { fala: `Tá saindo por ${preco}. O link tá aqui no vídeo!`, textoTela: "🔗 LINK AQUI 👇" }
-        : { fala: "Gostou? O link tá aqui no vídeo, aproveita!", textoTela: "🔗 LINK AQUI 👇" };
+        ? { fala: L.ctaPreco(preco), textoTela: L.ctaTela }
+        : { fala: L.ctaFala, textoTela: L.ctaTela };
 
-    const prefixos = ["Olha isso: ", "E mais: ", "E o melhor: ", "Sem contar que "];
+    const prefixos = masc
+      ? ["Saca só: ", "E o melhor: ", "Além disso, ", "E mais: "]
+      : ["Olha isso: ", "E mais: ", "E o melhor: ", "Sem contar que "];
     const genericos = [
       "Olha só como é prático no dia a dia.",
       "E dá pra ver o capricho nos detalhes.",
@@ -138,14 +204,14 @@ const Roteiro = (() => {
     if (n === 2 && bens[0]) {
       cenas.push({
         acao: acaoPadrao("cta", temPersona),
-        fala: `${maiusculaInicial(bens[0])}. O link tá aqui no vídeo!`,
+        fala: `${maiusculaInicial(bens[0])}. ${L.ctaFala.replace(/^(Gostou|Curtiu)\? /, "")}`,
         textoTela: cta.textoTela,
       });
     } else {
       cenas.push({ ...cta, acao: acaoPadrao("cta", temPersona) });
     }
 
-    return { cenas, legenda: gerarLegenda(p), hashtags: gerarHashtags(p) };
+    return { cenas, legenda: gerarLegenda(p), hashtags: gerarHashtags(p, conta) };
   }
 
   function gerarLegenda(p) {
@@ -155,14 +221,15 @@ const Roteiro = (() => {
       .forEach((b) => linhas.push(`✅ ${maiusculaInicial(b)}`));
     const preco = formatarPreco(p.preco);
     if (preco) linhas.push(`💰 Por ${preco}`);
-    linhas.push("", "🔗 O link tá no vídeo / na bio");
+    linhas.push("", loja(p).legendaLink);
     return linhas.join("\n");
   }
 
-  function gerarHashtags(p) {
-    const base = ["#achadinhos", "#shopee", "#achadinhosdashopee", "#comprinhas"];
-    const cat = HASHTAGS_CATEGORIA[p.categoria] || [];
-    return [...base, ...cat].join(" ");
+  function gerarHashtags(p, conta) {
+    const daConta = ((conta && conta.hashtags) || "").split(/[\s,]+/).filter((h) => h.startsWith("#"));
+    const todas = [...loja(p).hashtags, ...daConta, ...(HASHTAGS_CATEGORIA[p.categoria] || [])];
+    const unicas = [...new Set(todas.map((h) => h.toLowerCase()))];
+    return unicas.slice(0, 10).join(" ");
   }
 
   // ---------- prompts para o Google Flow ----------
@@ -200,18 +267,21 @@ const Roteiro = (() => {
   }
 
   // ---------- pedido para IA (chat gratuito ou Gemini) ----------
-  function montarPedido(p, estilo) {
+  function montarPedido(p, estilo, conta) {
+    const L = loja(p);
     const n = Math.max(2, Math.min(5, Number(estilo.numCenas) || 3));
     const persona = (estilo.persona || "").trim();
     const bens = listaBeneficios(p.beneficios);
-    return `Você é roteirista de vídeos curtos para afiliados da Shopee (TikTok, Reels e Shorts).
+    return `Você é roteirista de vídeos curtos para afiliados (TikTok, Reels e Shorts).
 Crie um roteiro em português do Brasil para o produto abaixo.
 
+Loja: ${L.nome || "(loja online)"}
 Produto: ${p.nome || "(sem nome)"}
 Preço: ${formatarPreco(p.preco) || "(não informado)"}
 Benefícios (tirados da página do produto):
 ${bens.length ? bens.map((b) => "- " + b).join("\n") : "- (não informados)"}
-Público: ${p.publico || "(não informado)"}
+Público do produto: ${p.publico || "(não informado)"}
+Conta onde vai ser postado: ${conta ? `${conta.nome} — público: ${conta.publico || "geral"}` : "(não informada)"}
 Formato: ${FORMATOS[estilo.formato] || FORMATOS.achadinho}
 Número de cenas: ${n} (cada cena vira um clipe de 8 segundos num gerador de vídeo por IA)
 Quem aparece: ${persona ? persona : "ninguém, só o produto e mãos (a fala vira narração em off)"}
@@ -219,7 +289,8 @@ Cenário: ${estilo.cenario || "ambiente doméstico bem iluminado"}
 
 Regras:
 - A cena 1 é um gancho forte para prender a atenção nos 2 primeiros segundos.
-- A última cena chama para o link (por exemplo: "o link tá aqui no vídeo").
+- A última cena chama para o link (por exemplo: "${L.ctaFala}").
+- Linguagem e exemplos que combinem com o público da conta.
 - Cada fala tem no máximo 20 palavras (precisa caber em 8 segundos), em linguagem falada e natural.
 - Use apenas os benefícios informados. Não invente características, números, garantias ou resultados.
 - Não diga que comprou ou usou o produto.
@@ -300,5 +371,6 @@ Responda SOMENTE com JSON válido, sem comentários e sem texto antes ou depois,
     gerarComGemini,
     formatarPreco,
     contarPalavras,
+    LOJAS,
   };
 })();

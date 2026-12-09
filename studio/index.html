@@ -10,24 +10,128 @@
     <header class="topo">
       <h1>Estúdio de Afiliada</h1>
       <nav class="abas" id="abas">
-        <button data-aba="produto" class="ativa">1. Produto</button>
+        <button data-aba="minerar" class="ativa">⛏️ Minerar</button>
+        <button data-aba="produto">1. Produto</button>
         <button data-aba="roteiro">2. Roteiro</button>
         <button data-aba="flow">3. Prompts do Flow</button>
         <button data-aba="montagem">4. Montar vídeo</button>
         <button data-aba="postar">5. Postar</button>
         <button data-aba="salvos">Meus produtos</button>
-        <button data-aba="config">Configurações</button>
+        <button data-aba="config">Minhas contas e config.</button>
       </nav>
     </header>
 
     <main>
+      <!-- MINERAR -->
+      <section class="aba ativa" id="aba-minerar">
+        <h2>Minerar produtos</h2>
+        <p class="dica">
+          Anote aqui os produtos que você encontrar no TikTok Shop. A ferramenta calcula quanto você ganha
+          por venda e dá uma nota de 0 a 100 para mostrar quais valem mais a pena.
+        </p>
+
+        <details class="cartao guia">
+          <summary>📖 Onde achar produtos campeões no TikTok Shop</summary>
+          <ol>
+            <li>No app do TikTok, abra a área de afiliados do TikTok Shop (pelo seu perfil, na parte de TikTok Shop / criadores) e entre no mercado de produtos. Os nomes dos menus podem mudar um pouco.</li>
+            <li>Ordene por <b>mais vendidos</b> e filtre por <b>comissão</b>. Anote os que vendem muito e pagam 10% ou mais.</li>
+            <li>Na busca do TikTok, procure termos como <i>"achadinhos tiktok shop"</i>, <i>"tiktok shop masculino"</i> ou <i>"tiktok shop feminino"</i> e veja vídeos recentes. Produto que aparece em vários vídeos com muitas curtidas está vendendo.</li>
+            <li>Na página do produto, veja quantos já foram <b>vendidos</b> e a <b>avaliação</b>. Prefira 4,5 estrelas ou mais.</li>
+            <li>Se o produto tiver <b>amostra grátis</b> para afiliados, peça: com ele em mãos, você grava cenas reais e mistura com as do Flow.</li>
+            <li>Bons sinais: preço entre R$ 30 e R$ 150 (compra por impulso), resolve um problema que dá para mostrar em poucos segundos, efeito "uau" na câmera.</li>
+          </ol>
+        </details>
+
+        <div class="cartao">
+          <h3 id="c-titulo-form">Adicionar produto encontrado</h3>
+          <div class="grade">
+            <label class="largo">Nome do produto
+              <input id="c-nome" placeholder="Ex.: Escova secadora 3 em 1" />
+            </label>
+            <label class="largo">Link (opcional)
+              <input id="c-link" placeholder="Link do produto ou de afiliado" />
+            </label>
+            <label>Preço (R$)
+              <input id="c-preco" type="number" step="0.01" min="0" />
+            </label>
+            <label>Comissão (%)
+              <input id="c-comissao" type="number" step="0.1" min="0" />
+            </label>
+            <label>Vendidos (número que aparece no produto)
+              <input id="c-vendidos" type="number" min="0" placeholder="Ex.: 12000" />
+            </label>
+            <label>Avaliação (estrelas)
+              <input id="c-avaliacao" type="number" step="0.1" min="0" max="5" placeholder="Ex.: 4.7" />
+            </label>
+            <label>Para qual conta
+              <select id="c-conta">
+                <option value="feminina">Feminina</option>
+                <option value="masculina">Masculina</option>
+                <option value="ambas">As duas</option>
+              </select>
+            </label>
+            <label>Categoria
+              <select id="c-categoria"></select>
+            </label>
+            <label class="check"><input type="checkbox" id="c-amostra" /> Tem amostra grátis</label>
+            <label class="largo">Observação
+              <input id="c-obs" placeholder="Ex.: vi em 5 vídeos com mais de 100 mil curtidas" />
+            </label>
+          </div>
+          <div class="acoes">
+            <button class="principal" id="c-adicionar">+ Adicionar à lista</button>
+            <button id="c-cancelar-edicao" hidden>Cancelar edição</button>
+          </div>
+        </div>
+
+        <div class="filtros">
+          <label>Mostrar
+            <select id="c-filtro">
+              <option value="todas">Todas as contas</option>
+              <option value="feminina">Conta feminina</option>
+              <option value="masculina">Conta masculina</option>
+            </select>
+          </label>
+          <label>Ordenar por
+            <select id="c-ordem">
+              <option value="nota">Nota</option>
+              <option value="ganho">Ganho por venda</option>
+              <option value="vendidos">Vendidos</option>
+              <option value="recentes">Mais recentes</option>
+            </select>
+          </label>
+        </div>
+        <div id="lista-candidatos"></div>
+        <p class="dica pequena">
+          Como a nota é calculada: ganho por venda (30%), quantidade vendida (30%), comissão (15%),
+          avaliação (15%) e preço na faixa de compra por impulso, R$ 30 a R$ 150 (10%).
+          🏆 70 ou mais = campeão · 👍 50 a 69 = bom · ⚠️ abaixo de 50 = fraco.
+          A nota é só um guia: confira sempre se o produto está vendendo agora.
+        </p>
+      </section>
+
       <!-- 1. PRODUTO -->
-      <section class="aba ativa" id="aba-produto">
+      <section class="aba" id="aba-produto">
         <h2>Produto</h2>
-        <p class="dica">Abra o produto no app ou site de afiliada da Shopee e copie as informações para cá.</p>
+        <p class="dica">Escolha um produto no Minerador ou preencha as informações aqui.</p>
         <div class="grade">
+          <label>Loja
+            <select id="p-loja">
+              <option value="tiktok">TikTok Shop</option>
+              <option value="shopee">Shopee</option>
+              <option value="mercadolivre">Mercado Livre</option>
+              <option value="amazon">Amazon</option>
+              <option value="outra">Outra</option>
+            </select>
+          </label>
+          <label>Conta onde vai postar
+            <select id="p-conta">
+              <option value="feminina">Conta feminina</option>
+              <option value="masculina">Conta masculina</option>
+            </select>
+          </label>
           <label class="largo">Link de afiliada
-            <input id="p-link" placeholder="https://s.shopee.com.br/..." />
+            <input id="p-link" placeholder="Link do produto (no TikTok Shop, você vincula o produto pelo carrinho ao postar)" />
           </label>
           <label class="largo">Nome do produto
             <input id="p-nome" placeholder="Ex.: Mini processador elétrico de alimentos" />
@@ -77,7 +181,7 @@
               <option>5</option>
             </select>
           </label>
-          <label class="largo">Persona (quem aparece no vídeo — deixe vazio para mostrar só o produto)
+          <label class="largo">Persona (quem aparece no vídeo — vem da conta escolhida; deixe vazio para mostrar só o produto)
             <input id="v-persona" placeholder="Ex.: mulher brasileira de uns 30 anos, cabelo cacheado preso, camiseta branca" />
           </label>
           <label class="largo">Cenário
@@ -209,13 +313,18 @@
           <button class="principal" id="btn-copiar-post">Copiar legenda + hashtags</button>
           <button id="btn-copiar-link">Copiar link de afiliada</button>
           <button id="btn-salvar">Salvar em "Meus produtos"</button>
+          <button id="btn-outra-conta">Criar versão para a outra conta</button>
         </div>
+        <p class="dica">
+          Dica: não poste o mesmo vídeo nas duas contas. Use "Criar versão para a outra conta": muda a persona,
+          o cenário e as hashtags, e você gera clipes novos no Flow.
+        </p>
         <div class="cartao">
           <h3>Checklist antes de postar</h3>
           <ul class="checklist">
             <li><label><input type="checkbox" /> Assisti o vídeo inteiro e a fala combina com o produto real</label></li>
             <li><label><input type="checkbox" /> Os benefícios citados estão na página do produto (nada inventado)</label></li>
-            <li><label><input type="checkbox" /> Vinculei o produto pelo recurso de afiliada (carrinho / link) do app</label></li>
+            <li><label><input type="checkbox" /> Vinculei o produto ao vídeo (no TikTok Shop: adicionar produto / carrinho laranja na hora de postar)</label></li>
             <li><label><input type="checkbox" /> Ativei o aviso de "conteúdo gerado por IA" (o TikTok pede isso para vídeos realistas feitos por IA)</label></li>
             <li><label><input type="checkbox" /> Postei também no Reels/Shorts para alcançar mais gente</label></li>
           </ul>
@@ -238,6 +347,10 @@
 
       <!-- CONFIG -->
       <section class="aba" id="aba-config">
+        <h2>Minhas contas</h2>
+        <p class="dica">Cada conta tem sua própria persona, cenário, público e hashtags. Tudo é salvo automaticamente.</p>
+        <div class="cartoes duas" id="config-contas"></div>
+
         <h2>Configurações</h2>
         <div class="cartao">
           <h3>Chave do Gemini (opcional, gratuita)</h3>
