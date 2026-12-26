@@ -22,7 +22,7 @@ for s in segs:
     if s['a']!=s['b']:
         u=np.arange(n)/SR; dur=min(s['d'],max(s['base'],(s['b']-s['a'])/.75))
         sp=(s['b']-s['a'])/dur; x=np.interp((s['a']+u*sp)*SR,np.arange(len(g)),g,right=0); x[u>dur]=0
-        f=np.minimum(1,np.minimum(np.arange(n),np.arange(n)[::-1])/400); add(G,x*f,s['t'],.8 if sp>2.5 else 2.2)
+        f=np.minimum(1,np.minimum(np.arange(n),np.arange(n)[::-1])/400); add(G,x*f,s['t'],(.8 if sp>2.5 else 2.2)*(.5 if s['src']=='C' else 1))
     for k,o in s['fx']: add(F,FX[k](),s['t']+o,VOL[k])
 # trilha original: drone grave + batimento
 t=np.arange(N)/SR
