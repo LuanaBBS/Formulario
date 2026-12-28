@@ -1,0 +1,99 @@
+from edl import *
+import cv2,math
+from PIL import Image,ImageDraw,ImageFont
+cv2.setNumThreads(1)
+W,H=1080,1920
+INTER=[l.split(':')[0] for l in subprocess.check_output(['fc-list']).decode().split('\n') if 'Inter' in l]
+def font(sz):
+    b=[p for p in INTER if 'Black' in p and 'Italic' not in p and 'Display' not in p]
+    if b: return ImageFont.truetype(b[0],sz)
+    f=ImageFont.truetype([p for p in INTER if 'Italic' not in p][0],sz); f.set_variation_by_name('Black'); return f
+EMO=ImageFont.truetype(subprocess.check_output(['fc-match','-f','%{file}','Noto Color Emoji']).decode(),109)
+segs,cues,T,_=timeline()
+isemo=lambda w:ord(w[0])>0x2000
+def chunks(txt):
+    out=[];cur=[]
+    for w in txt.split():
+        if isemo(w):
+            (cur if cur else out[-1]).append(w); continue
+        n=[x for x in cur if not isemo(x)]
+        if cur and (len(n)>=3 or len(' '.join(n+[w]))>15): out.append(cur);cur=[]
+        cur=cur+[w]
+        if w[-1] in '.!?:' and len(w)>1: out.append(cur);cur=[]
+    if cur: out.append(cur)
+    return out
+def capimg(ws):
+    sz=100; f=font(sz)
+    ww=lambda w:120 if isemo(w) else f.getlength(w.upper())
+    while sum(map(ww,ws))+26*(len(ws)-1)>880: sz-=4;f=font(sz)
+    tw=sum(map(ww,ws))+26*(len(ws)-1)
+    im=Image.new('RGBA',(int(tw)+80,210)); d=ImageDraw.Draw(im); x=40
+    for w in ws:
+        if isemo(w):
+            e=Image.new('RGBA',(140,140)); ImageDraw.Draw(e).text((0,8),w,font=EMO,embedded_color=True); e=e.crop(e.getbbox()).resize((110,110)); im.alpha_composite(e,(int(x),50))
+        else:
+            hot=w.isupper() and sum(c.isalpha() for c in w)>1
+            d.text((x+5,111),w.upper(),font=f,fill=(0,0,0,150),stroke_width=11,stroke_fill=(0,0,0,150),anchor='lm')
+            d.text((x,105),w.upper(),font=f,fill=(255,222,40) if hot else 'white',stroke_width=10,stroke_fill='black',anchor='lm')
+        x+=ww(w)+26
+    return im
+CAPS=[]
+for t,d,k in cues:
+    cs=chunks(L[k][1]); n=[sum(len(w) for w in c if not isemo(w))+2 for c in cs]; u=t
+    for i,c in enumerate(cs):
+        e=u+d*n[i]/sum(n); CAPS.append([u,e,capimg(c)]); u=e
+    CAPS[-1][1]+=.3
+for i in range(len(CAPS)-1): CAPS[i][1]=min(CAPS[i][1],CAPS[i+1][0])
+CATS={(m,a,b):Image.open(S+f'miau/f_{m}{a}{b}.png').convert('RGBA') for m in('medo','susp','ok','feliz') for a in(0,1) for b in(0,1)}
+def title():
+    f=font(46); t=TITULO; w=f.getlength(t); im=Image.new('RGBA',(int(w)+70,84)); d=ImageDraw.Draw(im)
+    d.rounded_rectangle((0,0,im.width-1,83),24,fill=(190,20,35),outline='white',width=4); d.text((im.width/2,43),t,font=f,fill='white',anchor='mm'); return im
+TIT=title()
+yy,xx=np.mgrid[0:H,0:W]; VIG=(1-.45*np.clip(((xx/W-.5)**2*2.2+(yy/H-.45)**2*2),0,1))[...,None].astype(np.float32)
+LUT=(255*(np.arange(256)/255)**.72).astype(np.uint8)
+cache={}
+GH=1200; GY=720; BW=252
+BG=Image.open(S+'miau/bg.png').convert('RGB'); MIC=Image.open(S+'miau/mic.png').convert('RGBA')
+CV=np.clip(128+(np.arange(256)-118)*1.12,0,255).astype(np.uint8)
+def src(t,k):
+    i=min(9142,max(1,int(t*30+1e-6)+1))
+    if i not in cache:
+        cache.clear(); im=cv2.imread(S+f'd/f/{i:05d}.jpg')
+        cache[i]=cv2.LUT(im,LUT if 159.6<t<239.5 else CV)
+    return cache[i]
+VG=VIG[:GH]*0+1; gy,gx=np.mgrid[0:GH,0:W]; VG=(1-.4*np.clip((gx/W-.5)**2*2.2+(gy/GH-.45)**2*2,0,1))[...,None].astype(np.float32)
+def frame(n):
+    t=n/FPS; s=[q for q in segs if q['t']<=t+1e-6][-1]; u=t-s['t']; p=u/s['d']; st=srct(s,u)
+    im=src(st,'C'); h,w=im.shape[:2]; fz=s['a']==s['b']; e=1-(1-min(1,p*2.2))**3 if fz else p*p*(3-2*p)
+    cx,cy,z=[a+(b-a)*e for a,b in zip(s['z0'],s['z1'])]; sh=0
+    if not fz and s['base'] and (s['b']-s['a'])/s['base']<2.5:
+        for b in SRC['C'][2]:
+            if 0<=st-b<.4: sh=20*(1-(st-b)/.4)
+    if fz and u<.25: sh=14*(1-u/.25)
+    if sh and z<1.06: z=1.06
+    z=1+(z-1)*.85; cw,ch=BW/610*w/z,h/z; x0=min(max(cx*w-cw/2,0),w-cw); y0=min(max(cy*h-ch/2,0),h-ch); k=W/cw
+    o=cv2.warpAffine(im,np.float32([[k,0,-x0*k+sh*math.sin(n*2.9)],[0,GH/ch,-y0*GH/ch+sh*math.cos(n*3.7)]]),(W,GH),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT)
+    o=cv2.addWeighted(o,1.15,cv2.GaussianBlur(o,(0,0),2),-.15,0).astype(np.float32)*VG
+    red=s['mood']=='medo' and (fz or sh)
+    if red: o[...,2]*=1.2; o[...,:2]*=.88
+    fl=max(0,.5*(1-u/.12)) if fz else 0; t1=segs[1]['t']
+    if t>=t1: fl=max(fl,max(0,.6*(1-(t-t1)/.15)))
+    o=np.clip(o+255*fl,0,255).astype(np.uint8)
+    out=Image.new('RGB',(W,H)); bg=BG
+    if red: bg=Image.blend(BG,Image.new('RGB',BG.size,(190,10,30)),.45)
+    out.paste(bg,(0,0)); vo=any(a<=t<a+d for a,d,_ in cues); c=CATS[(s['mood'],int(vo and n%8<4),int(n%100<4))]
+    bx=int(7*math.sin(n*2.3)) if s['mood']=='medo' else int(5*math.sin(n*.06)); by=int(-14*abs(math.sin(n*.35))) if vo else int(4*math.sin(n*.1))
+    if fz: k2=1.12; c=c.resize((int(560*k2),int(686*k2)),Image.BILINEAR)
+    out.paste(c,((W-c.width)//2+bx,(125 if fz else 165)+by),c); out.paste(MIC,(700,480),MIC)
+    out.paste(Image.fromarray(o[...,::-1]),(0,GY)); d=ImageDraw.Draw(out); d.rectangle((0,GY-6,W,GY+5),fill=(255,208,66))
+    out.paste(TIT,((W-TIT.width)//2,96),TIT)
+    for a,b,q in CAPS:
+        if a<=t<b:
+            g=min(1,(t-a)/.1); sc=.7+.3*g+.1*math.sin(math.pi*g); q=q.resize((int(q.width*sc),int(q.height*sc)),Image.BILINEAR)
+            out.paste(q,((W-q.width)//2,GY+20-q.height//2),q); break
+    return out
+if __name__=='__main__':
+    a,b=int(sys.argv[1]),int(sys.argv[2]); N=round(T*FPS); r=range(N*a//b,N*(a+1)//b)
+    p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r','30','-i','-','-c:v','libx264','-preset','fast','-crf','19','-pix_fmt','yuv420p','-threads','1',S+f'x{PART}_{a}.mp4'],stdin=subprocess.PIPE)
+    for n in r: p.stdin.write(frame(n).tobytes())
+    p.stdin.close(); assert p.wait()==0
